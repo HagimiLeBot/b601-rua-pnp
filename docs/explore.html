@@ -37,6 +37,7 @@ small,.small{font-size:13px;color:var(--muted)}
 .pair{display:flex;gap:5px;align-items:center}.pair .chip{width:10px;height:10px}.pair .target{outline:1.5px solid var(--ink);outline-offset:1.5px}
 .caselead{background:#fff;border-radius:11px;border:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:20px}
 .english{font-size:17px;line-height:1.4;font-weight:600}
+.caselead .original{margin-top:5px;font-size:14px;color:var(--muted)}
 .chinese{font-size:14px;line-height:1.6;color:var(--muted);margin-top:3px}
 .goal{flex:none;padding-left:20px;border-left:1px solid var(--line)}.goal h2{margin-top:4px;display:flex;align-items:center;gap:8px}
 .split{display:grid;grid-template-columns:minmax(0,0.94fr) minmax(0,1.06fr);gap:15px;margin-top:15px;align-items:start}
@@ -129,7 +130,7 @@ footer a{margin-right:14px}
 <noscript>Enable JavaScript to view this local replay. Source records are in the neighboring data folder.</noscript>
 <nav class="cases" aria-label="Request and target position" id="cases"></nav>
 <div class="caselead" aria-live="polite">
-<div><p class="english" id="en"></p><p lang="zh-CN" class="chinese" id="zh"></p></div>
+<div><p class="english" id="en"></p><details class="original"><summary>Original Chinese instruction</summary><p lang="zh-CN" class="chinese" id="zh"></p></details></div>
 <div class="goal"><div class="label" id="caseTag"></div><h2 id="target"></h2></div>
 </div>
 <div class="split">

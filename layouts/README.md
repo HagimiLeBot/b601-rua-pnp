@@ -5,7 +5,7 @@
 Print one landscape copy per frozen checkpoint, ACT V3 at step 60,000 or SmolVLA V3 at step 20,000. The sheet uses the V5 placements and order. V5 training inputs and V5 weights are not part of this protocol.
 
 - **Page 1** records the planner decisions, first attempted grasp, lift, physical outcome and post-home evidence separately. The printed target is the scoring key.
-- **Page 2** contains all eight Chinese commands, English translations, two overhead diagrams and a scoring table by target color. The diagrams show orientation. Measure spacing on the mat.
+- **Page 2** shows English translations of the eight commands, two overhead diagrams and a scoring table by target color. The CSV preserves the original inputs in the `command_zh` column. The diagrams show orientation. Measure spacing on the mat.
 - **The CSV** uses UTF-8 with a byte order mark. Save one copy per policy and use a single row for each ID from C01 to C08.
 
 ## Set up and run a trial
@@ -48,10 +48,9 @@ The generator uses Python 3.10 or later and [ReportLab 4](requirements.txt). It 
 
 ```sh
 python3 -m pip install -r layouts/requirements.txt
-python3 -B layouts/generate.py --out rebuilt/en
-python3 -B layouts/generate.py --lang zh --out rebuilt/zh
+python3 -B layouts/generate.py --translations-only --out rebuilt/en
 ```
 
-Each directory receives a two-page PDF and one blank eight-row CSV. Use a fresh output directory to avoid overwriting observations. The generator validates the V5 layout map, presentation order, command classes and geometry before drawing.
+This produces a two-page English PDF and one blank eight-row CSV. Use a fresh output directory to avoid overwriting observations. The generator validates the V5 layout map, presentation order, command classes and geometry before drawing.
 
-Both supplied PDFs contain the original Chinese commands. Regeneration uses Bitstream Vera from ReportLab and a local Chinese TrueType font, such as WenQuanYi Micro Hei. Supply a local font with `--font path/to/font.ttc --font-index 0` if needed. If no Chinese font is installed, `python3 -B layouts/generate.py --translations-only --out rebuilt/en-text` prints English translations and retains every original Chinese command in the CSV.
+For a bilingual field sheet, omit `--translations-only` and use a fresh output directory. Use `--lang zh` for Chinese labels. Both options require a Chinese TrueType font such as WenQuanYi Micro Hei. If needed, specify `--font path/to/font.ttc --font-index 0`.

@@ -1,6 +1,6 @@
 # 04 · Moving orange while leaving blue outside the box
 
-**Left orange, right blue.** The instruction for RUA trial C02 was “蓝色的别动，把剩下的那一块夹到中央的大虚线框里。” The arm should leave blue alone and put the other cube in the large dashed rectangle. The V5 policies received the same target through their own color inputs.
+**Left orange, right blue.** The [C02 instruction](../../data/cases.json) translates to “Leave the blue one alone. Put the other block in the large dashed rectangle in the center.” The V5 policies received the same target through their own color inputs.
 
 ![V5 ACT reaches toward blue and grasps air, V5 SmolVLA moves blue, and RUA with frozen ACT places orange](preview.gif)
 
@@ -8,7 +8,7 @@
 |---|---|
 | [V5 ACT · 02](v5-act-02.mp4) · [Download](https://raw.githubusercontent.com/HagimiLeBot/b601-rua-pnp/main/videos/04-orange-target-comparison/v5-act-02.mp4) | The first reach goes toward blue. The gripper comes up empty and orange stays on the left. |
 | [V5 SmolVLA · 02](v5-smolvla-02.mp4) · [Download](https://raw.githubusercontent.com/HagimiLeBot/b601-rua-pnp/main/videos/04-orange-target-comparison/v5-smolvla-02.mp4) | The gripper puts the blue cube inside the box. Orange stays outside. |
-| [RUA + ACT · C02](rua-act-c02.mp4) · [Download](https://raw.githubusercontent.com/HagimiLeBot/b601-rua-pnp/main/videos/04-orange-target-comparison/rua-act-c02.mp4) | ACT grasps orange and releases it in the box. The final view, marked 回零后 (after homing), shows blue outside. |
+| [RUA + ACT · C02](rua-act-c02.mp4) · [Download](https://raw.githubusercontent.com/HagimiLeBot/b601-rua-pnp/main/videos/04-orange-target-comparison/rua-act-c02.mp4) | ACT grasps orange and releases it in the box. The final view, marked “After homing”, shows blue outside. |
 
 Each V5 policy had eight two-cube demonstrations and 5,000 additional updates. RUA reused the original V3 ACT weights. GPT selected orange once before motion. Local vision hid blue and rendered orange as blue in a copy of the overhead image sent to ACT. The original camera feed and the wrist view retained the physical colors.
 

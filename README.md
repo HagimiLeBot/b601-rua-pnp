@@ -8,11 +8,9 @@ A B601-DM arm must move one of two cubes into a box and leave the other in place
 
 ## One orange target, three executions
 
-> 蓝色的别动，把剩下的那一块夹到中央的大虚线框里。
->
 > Leave the blue one alone. Put the other block in the large dashed rectangle in the center.
 
-In [trial C02](data/cases.json), the detector found orange on the left and blue on the right. The agent selected orange, hid the blue distractor in a copy of the overhead image and showed the target in blue to the frozen policy. The wrist image stayed unchanged. With ACT, the arm picked up the orange cube and released it in the box.
+This is the English translation of the [C02 request](data/cases.json). The detector found orange on the left and blue on the right. The agent selected orange, hid the blue distractor in a copy of the overhead image and showed the target in blue to the frozen policy. The wrist image stayed unchanged. With ACT, the arm picked up the orange cube and released it in the box.
 
 [![V5 ACT reaches toward blue and misses, V5 SmolVLA transfers blue, and RUA with frozen ACT transfers orange](videos/04-orange-target-comparison/preview.gif)](videos/04-orange-target-comparison/)
 
@@ -24,7 +22,7 @@ In [trial C02](data/cases.json), the detector found orange on the left and blue 
 
 [![GPT selects orange once. The policy sees a blue target in a copy of the overhead view. ACT or SmolVLA predicts actions using camera and joint feedback.](docs/figures/control_hierarchy.png)](docs/figures/control_hierarchy.png)
 
-[English SVG](docs/figures/control_hierarchy.svg) · [中文架构图](docs/figures/control_hierarchy_zh.png) · [中文 SVG](docs/figures/control_hierarchy_zh.svg)
+[Download the editable architecture diagram (SVG)](docs/figures/control_hierarchy.svg)
 
 - **S2 · Target selection.** The selector receives the Chinese instruction and the detected colors in left-to-right order. It chooses a color or asks for clarification. The robot trials used `gpt-6.1-terra` once per request. Camera images stay on the host computer.
 - **Visual guidance.** OpenCV replaces the distractor with the local background. For an orange target, the system can map its color to blue while preserving its shape and position. If the arm occludes the target, the next prediction uses the original overhead view.
