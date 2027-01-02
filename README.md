@@ -2,7 +2,11 @@
 
 A B601-DM arm must move one of two cubes into a box and leave the other in place. The agent interprets a Chinese instruction, identifies the target in the overhead view and guides a frozen ACT or SmolVLA policy trained on a single blue cube. The two-cube task required **no new demonstrations or weight updates**.
 
-[Results by layout](data/final_results.csv) · [Training data](https://huggingface.co/datasets/HagimiLeBot/b601-pnp-v3) · [Study (PDF)](reports/RUA_Selective_Pick_and_Place_ACT_SmolVLA.pdf) · [Editable report](reports/RUA_Selective_Pick_and_Place_ACT_SmolVLA.docx) · [Two-page guide](docs/guide.pdf) · [Trial sheets](layouts/eight_trials.pdf) · [Earlier experiments](https://github.com/HagimiLeBot/b601-il-vla-pnp)
+**RUA with frozen ACT completed 7/8 selected placements, including 3/4 orange targets.** ACT fine-tuned on eight two-cube demonstrations completed 2/8, including 0/4 orange. The difference was **62.5 percentage points**. SmolVLA completed 3/8 with either approach. ACT maintained **29.85 Hz** in both the V3 and RUA tests. The agent made one GPT request before motion, with a median wait of **7.05 seconds**.
+
+[Watch the three-way comparison](videos/04-orange-target-comparison/) · [All eight robot clips](videos/) · [Inference and control](#local-inference-and-control) · [Results by layout](data/final_results.csv) · [Training data](https://huggingface.co/datasets/HagimiLeBot/b601-pnp-v3) · [Study (PDF)](reports/RUA_Selective_Pick_and_Place_ACT_SmolVLA.pdf) · [Editable report](reports/RUA_Selective_Pick_and_Place_ACT_SmolVLA.docx) · [Two-page guide](docs/guide.pdf) · [Trial sheets](layouts/eight_trials.pdf) · [Earlier experiments](https://github.com/HagimiLeBot/b601-il-vla-pnp)
+
+## One orange target, three executions
 
 > 蓝色的别动，把剩下的那一块夹到中央的大虚线框里。
 >
@@ -10,9 +14,11 @@ A B601-DM arm must move one of two cubes into a box and leave the other in place
 
 In [trial C02](data/cases.json), the detector found orange on the left and blue on the right. The agent selected orange, hid the blue distractor in a copy of the overhead image and showed the target in blue to the frozen policy. The wrist image stayed unchanged. With ACT, the arm picked up the orange cube and released it in the box.
 
-| C02 · starting view | ACT holding orange | After the arm returned |
-|---|---|---|
-| ![Two cubes at the bottom of the mat](docs/figures/a02_start.png) | ![Orange between the fingers](docs/figures/a02_wrist.png) | ![Orange inside the central rectangle](docs/figures/a02_end.png) |
+[![V5 ACT reaches toward blue and misses, V5 SmolVLA transfers blue, and RUA with frozen ACT transfers orange](videos/04-orange-target-comparison/preview.gif)](videos/04-orange-target-comparison/)
+
+**From left to right**, V5 ACT reaches toward blue and closes on empty space. V5 SmolVLA places blue in the box. RUA with ACT places orange, with blue still outside after the arm returns home. The [three MP4 excerpts](videos/04-orange-target-comparison/) start at different points and play at 2× nominal speed.
+
+[Starting view](docs/figures/a02_start.png) · [Wrist view during the grasp](docs/figures/a02_wrist.png) · [After homing](docs/figures/a02_end.png) · [What happened with the unmodified V3 policies](https://github.com/HagimiLeBot/b601-il-vla-pnp/tree/main/videos/03-v3-two-cube-failures)
 
 ## How the agent controls the arm
 
@@ -25,9 +31,26 @@ In [trial C02](data/cases.json), the detector found orange on the left and blue 
 
 The layer names follow [Helix](https://www.figure.ai/news/helix) and [Helix 02](https://www.figure.ai/news/helix-02). This implementation uses a discrete color choice at S2 and the existing driver and motor controllers at S0.
 
+## Local inference and control
+
+**GPT runs once before motion.** Across 16 requests the median wait was **7.05 s**, including the client and network. After target selection, the motion loop runs locally. In [ACT C02](docs/method.md), four predictions yielded 400 actions. The controller executed 355 and discarded the remaining 45 at release.
+
+| System | Trials | Timed chunks | Median prediction time per chunk | Median control rate |
+|---|---:|---:|---:|---:|
+| V3 ACT | 30 | 173 | 18.40 ms | 29.85 Hz |
+| **RUA + ACT** | 8 | 35 | **15.84 ms** | **29.85 Hz** |
+| V3 SmolVLA | 30 | 376 | 307.04 ms | 25.43 Hz |
+| **RUA + SmolVLA** | 8 | 87 | **152.53 ms** | **27.58 Hz** |
+
+Neither policy showed a higher median local prediction time with RUA. ACT sustained its baseline rate and SmolVLA ran **2.15 Hz** faster. These measurements cover local action prediction and control. The initial GPT wait adds to the time a user spends waiting for the robot to start.
+
+Both V3 checkpoints learned from single-blue-cube demonstrations. Each baseline test included 26 single-cube and four two-cube trials. The RUA tests used eight two-cube layouts per policy. Because the test sets differ, the timing comparison cannot establish that RUA accelerates inference.
+
+[Timing records](data/timing.json) · [Recompute the medians](tools/check_timing.py). For chunk latency, discard the first prediction of each trial and pool the rest by system. For control rate, take the median of whole-trial rates, including startup of the local policy.
+
 ## What happened on the robot
 
-The operator selected one execution per layout and policy after reviewing the outcomes. Across these [selected records](data/README.md), **ACT completed 7/8 placements (87.5%)** with the agent and **2/8 (25%)** after two-color fine-tuning. SmolVLA completed **3/8 (37.5%)** in both settings.
+The operator selected one execution per layout and policy after reviewing the outcomes. In these [records](data/README.md), ACT completed two more blue placements and three more orange placements with RUA. SmolVLA gained one blue placement and lost one orange placement.
 
 | System | Extra two-cube demos | Additional updates | Blue | Orange | Completed placements |
 |---|---:|---:|---:|---:|---:|
@@ -62,6 +85,7 @@ Run from the unmodified project directory with Python 3.11 or 3.12. These checks
 
 ```bash
 python3 -B tools/verify_snapshot.py
+python3 -B tools/check_timing.py
 python3 -B -m b601_gpt_pnp
 python3 -B -m b601_gpt_pnp.ablation
 python3 -B -m b601_gpt_pnp.appearance
@@ -92,6 +116,6 @@ The default commands run offline without a language service or a robot. The [opt
 
 ## Scope and licensing
 
-This release includes the selection and policy-input pipeline, a queue adapter, release detection, de-identified records, selected images, sparse feedback traces and evaluation code. It omits the hardware driver, private calibration, credentials, raw recordings, model weights and actuator command streams. Image masks assume this particular camera and mat. The modified image belongs only in the prediction path.
+This release includes the selection and policy-input pipeline, a queue adapter, release detection, de-identified records, timing samples, selected images, video excerpts, animated previews, sparse feedback traces and evaluation code. It omits the hardware driver, private calibration, credentials, raw recordings, model weights and actuator command streams. Image masks assume this particular camera and mat. The modified image belongs only in the prediction path.
 
-Original code and scripts use the [MIT License](LICENSE). The report, guides, layouts, images and example records are outside that code license. Third-party models and tools retain their own terms. The linked single-blue training data are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [two-cube dataset](https://huggingface.co/datasets/HagimiLeBot/b601-pnp-v5) belongs to the historical comparison only.
+Original code and scripts use the [MIT License](LICENSE). The report, guides, layouts, images, videos, animated previews and example records are outside that code license. Third-party models and tools retain their own terms. The linked single-blue training data are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [two-cube dataset](https://huggingface.co/datasets/HagimiLeBot/b601-pnp-v5) belongs to the historical comparison only.

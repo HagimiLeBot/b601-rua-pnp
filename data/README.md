@@ -23,6 +23,7 @@ Both policy groups had the same target choices. S2 selected 8/8 colors correctly
 Run from the project root with Python 3.11 or 3.12. The following commands use only the standard library. They do not contact a model service or open a robot device.
 
 ```bash
+python3 -B tools/check_timing.py
 python3 -B -m b601_gpt_pnp
 python3 -B -m b601_gpt_pnp --json
 python3 -B -m unittest discover -s tests -p test_results.py -v
@@ -36,6 +37,7 @@ The [checker](../b601_gpt_pnp/results.py) matches each operator verdict to the c
 |---|---|
 | [cases.json](cases.json) | Eight fixed layouts with the Chinese command, a translation and a target key. The selectors received the Chinese request and the observed colors in left-to-right order. Neither received the answer key, case ID or images. |
 | [guided.json](guided.json) | Eight selected executions for each of ACT and SmolVLA. Each row has the recorded choices, latencies in milliseconds, prompt name and digest, control summary, detector observations and final operator verdict. |
+| [timing.json](timing.json) | Per-trial control rates and ordered chunk durations for 60 V3 and 16 RUA executions. The [timing script](../tools/check_timing.py) checks RUA prediction counts against the selected records and derives the initial GPT wait from guided.json. |
 | [operator_review.json](operator_review.json) | Final outcomes joined to the selected recordings by policy, ID, target and source digest. Each policy has one entry for each of C01–C08. |
 | [chunks.json](chunks.json) | All 138 prediction boundaries in the selected recordings, 43 for ACT and 95 for SmolVLA. Keys use `act/C01` or `smol/C01` format. Entries include frame number, guidance mode, changed pixels, color mapping, token and image digests. |
 | [v5.json](v5.json) | Historical first physical choices and placements, matched to C01–C08 by trial number, arrangement and target. V5 used its own conditioning. |
@@ -53,6 +55,6 @@ The [inference guide](../tools/README.md) covers optional live text requests and
 
 **Policy input.** ACT V3 at 60,000 updates predicted 100 steps per chunk. SmolVLA V3 at 20,000 updates predicted 50. The overhead view could change between predictions. The wrist view stayed unmodified. The zero-based frame index at a prediction boundary indicates the actual policy input. In SmolVLA, 4461 denotes the blue task and 10245 the orange task. A normalized orange cube receives the blue task for that chunk. ACT has no language token.
 
-**Source records.** In the execution data, `source_sha256` and `status_sha256` identify the source request and status record. In the chunk data, `source_sha256` and `policy_sha256` identify the raw and policy-input RGB arrays. The release omits device identifiers, private paths, continuous video and actuator command streams.
+**Source records.** In the execution data, `source_sha256` and `status_sha256` identify the source request and status record. In the chunk data, `source_sha256` and `policy_sha256` identify the raw and policy-input RGB arrays. The release omits device identifiers, private paths, full recordings and actuator command streams. The [video gallery](../videos/) contains short edited excerpts.
 
 **V5 comparison.** Each historical policy used eight two-cube demonstrations and 5,000 additional updates. Its first physical choice is distinct from a text selection. The unclear ACT C08 first choice remains in the denominator. SmolVLA C08 retained its V5 placement verdict despite about 1.83 seconds of continuous final visibility. The V5 placement counts were ACT 2/8 and SmolVLA 3/8. The systems differed in training, visual processing and stopping, so these comparisons cannot isolate the effect of the S2 selector.
