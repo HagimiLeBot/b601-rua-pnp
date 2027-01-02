@@ -22,14 +22,16 @@ In [trial C02](data/cases.json), the detector found orange on the left and blue 
 
 ## How the agent controls the arm
 
-![S2 selects a target, local vision guides S1, and S0 executes actions and returns joint feedback](docs/figures/control_hierarchy.png)
+[![GPT selects orange once. The policy sees a blue target in a copy of the overhead view. ACT or SmolVLA predicts actions using camera and joint feedback.](docs/figures/control_hierarchy.png)](docs/figures/control_hierarchy.png)
+
+[English SVG](docs/figures/control_hierarchy.svg) · [中文架构图](docs/figures/control_hierarchy_zh.png) · [中文 SVG](docs/figures/control_hierarchy_zh.svg)
 
 - **S2 · Target selection.** The selector receives the Chinese instruction and the detected colors in left-to-right order. It chooses a color or asks for clarification. The robot trials used `gpt-6.1-terra` once per request. Camera images stay on the host computer.
 - **Visual guidance.** OpenCV replaces the distractor with the local background. For an orange target, the system can map its color to blue while preserving its shape and position. If the arm occludes the target, the next prediction uses the original overhead view.
 - **S1 · Motion prediction.** Frozen ACT predicts 100 actions per chunk and frozen SmolVLA predicts 50. When the queue empties, the policy reads the latest overhead view, wrist image and joint state. A laptop RTX 4050 with 6 GiB ran one policy at a time.
 - **S0 · Execution.** The Seeed driver sends joint and gripper targets over CAN and reads back motor states. The host loop targets 30 Hz. At the first detected release, the controller discards unsent actions to end the transfer.
 
-The layer names follow [Helix](https://www.figure.ai/news/helix) and [Helix 02](https://www.figure.ai/news/helix-02). This implementation uses a discrete color choice at S2 and the existing driver and motor controllers at S0.
+The diagram separates a single target decision from the local feedback loop. For a comparison of robot-use architectures, see [Reflex-RUA, Figure 1](https://arxiv.org/pdf/2612.47935#page=2). The layer names follow [Helix](https://www.figure.ai/news/helix) and [Helix 02](https://www.figure.ai/news/helix-02). This implementation uses a discrete color choice at S2 and the existing driver and motor controllers at S0.
 
 ## Local inference and control
 
