@@ -70,12 +70,11 @@ def _guard(hsv, cubes):
     return None
 
 
-def _repair(rgb, hsv, cubes, other, normalize, left):
-    """Fill only a small current-frame mask. No extrapolation across an occluder."""
+def _background(hsv, cubes, other):
+    """Insufficient background resets confirmation even between predictions."""
     cube = cubes[other]
     x, y, w, h = cube["bbox"]
     box = np.s_[max(y-15, 0):y+h+15, max(x-32, 0):x+w+24]
-    local = rgb[box]
     seed = cube["mask"][box]
     erase = cv2.dilate(seed, _KERNEL, iterations=3)
     # Limit the shadow correction to the known leftward light direction.
@@ -89,12 +88,19 @@ def _repair(rgb, hsv, cubes, other, normalize, left):
     tips = cv2.inRange(pixels, (26, 105, 85), (45, 255, 255))
     protect = (target != 0) | (tips != 0) | (pixels[..., 2] < 49) | (_MAT[box] == 0)
     erase[protect] = 0
-    fill = cv2.inpaint(local, erase, 3, cv2.INPAINT_NS)
     # Prevent residual blue/black fringes from spreading across the fill.
     # The reconstruction uses only nearby illuminated mat pixels.
     valid = (erase == 0) & ~protect & (pixels[..., 1] < 82) & (pixels[..., 2] > 95)
     if np.count_nonzero(valid) < 100:
         return None
+    return box, erase, valid
+
+
+def _repair(rgb, hsv, cubes, background, normalize, left):
+    """Fill only a small current-frame mask. No extrapolation across an occluder."""
+    box, erase, valid = background
+    local = rgb[box]
+    fill = cv2.inpaint(local, erase, 3, cv2.INPAINT_NS)
     samples = local.astype(np.float32)
     samples[~valid] = np.nan
     samples[~valid.any(axis=1)] = np.median(local[valid], axis=0)
@@ -127,6 +133,13 @@ class DynamicTarget:
         self.frame = -1
 
     def apply(self, rgb):
+        return self._update(rgb, render=True)
+
+    def observe(self, rgb):
+        """Advance visibility and reacquisition without making a policy image."""
+        self._update(rgb, render=False)
+
+    def _update(self, rgb, *, render):
         if self._failed:
             raise ValueError("Invalid trial. Start a new sequence.")
         if not isinstance(rgb, np.ndarray) or rgb.shape != (480, 640, 3) or rgb.dtype != np.uint8:
@@ -160,11 +173,13 @@ class DynamicTarget:
 
         if not self._dynamic and not reason:
             try:
-                out, start = self._start.apply(rgb)
+                out, start = self._start.apply(rgb, render=render)
             except ValueError:
                 self._failed = True
                 raise
             if start["mode"] == "guided" and (self.color == "blue" or self._allow_blue):
+                if not render:
+                    return
                 meta.update(mode="guided", reason="stable_start", confidence="high", hidden=True,
                             normalized=self._allow_blue, changed_px=start["changed_px"])
                 return out, meta
@@ -175,7 +190,7 @@ class DynamicTarget:
             self._stable = 0
             self._previous = None
             meta["reason"] = reason
-            return rgb.copy(), meta
+            return (rgb.copy(), meta) if render else None
 
         # Re-detect on every frame, including after a long occlusion. A jump
         # resets confirmation. Never propagate a mask from a previous image.
@@ -189,14 +204,17 @@ class DynamicTarget:
         self._previous = current
         if self._stable < _CONFIRM:
             meta["reason"] = "confirming_pair"
-            return rgb.copy(), meta
+            return (rgb.copy(), meta) if render else None
 
-        edit = _repair(patch, hsv, cubes, self.other, self._allow_blue, self.left_color)
-        if edit is None:
+        background = _background(hsv, cubes, self.other)
+        if background is None:
             meta["reason"] = "insufficient_background"
             self._previous = None
             self._stable = 0
-            return rgb.copy(), meta
+            return (rgb.copy(), meta) if render else None
+        if not render:
+            return
+        edit = _repair(patch, hsv, cubes, background, self._allow_blue, self.left_color)
         output = rgb.copy()
         output[_Y:_B, _X:_R] = edit
         changed = int(np.count_nonzero(np.any(edit != patch, axis=2)))

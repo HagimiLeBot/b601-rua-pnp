@@ -93,9 +93,10 @@ class GuidedPolicy:
                     raise ValueError("Invalid measured state")
                 return None
 
-            # Update visibility even if the current action is already queued.
-            front, meta = self.view.apply(front_rgb)
-            if not self._pending:
+            if self._pending:
+                self.view.observe(front_rgb)
+            else:
+                front, meta = self.view.apply(front_rgb)
                 task = network_task(self.family, self.color, meta["normalized"])
                 batch = PolicyInput(front, wrist_rgb.copy(), state.copy(), task)
                 values = np.asarray(self.predict(batch))

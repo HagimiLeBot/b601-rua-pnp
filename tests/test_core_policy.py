@@ -149,6 +149,42 @@ class PolicyTests(unittest.TestCase):
             self.assertIsNone(policy.step(rgb, wrist, q))
             self.assertEqual(len(policy.chunks), 1)
 
+    def test_queued_frames_track_loss_without_painting_unused_views(self):
+        _, _, rgb = load_request("C06")
+        hidden = rgb.copy()
+        hidden[275:355, 223:298] = 0
+        wrist = np.zeros_like(rgb)
+        q = np.zeros(7)
+        calls = []
+
+        def predict(batch):
+            calls.append(batch)
+            return np.zeros((50, 7))
+
+        policy = GuidedPolicy("smol", "orange", "blue", predict)
+        with patch.object(cv2, "inpaint", wraps=cv2.inpaint) as paint:
+            for i in range(51):
+                policy.step(hidden if i == 20 else rgb, wrist, q)
+        self.assertEqual([c["frame"] for c in policy.chunks], [0, 50])
+        self.assertEqual([c["reason"] for c in policy.chunks], ["stable_start", "tracked_pair"])
+        self.assertIn("blue cube", calls[0].task)
+        self.assertIn("orange cube", calls[1].task)
+        self.assertEqual(paint.call_count, 2)
+
+    def test_observation_only_background_loss_restarts_confirmation(self):
+        _, _, rgb = load_request("C06")
+        view = DynamicTarget("orange", "blue")
+        view.apply(rgb)
+        view.observe(np.zeros_like(rgb))
+        for _ in range(3):
+            view.observe(rgb)
+        # Leave both cubes visible but remove the low-saturation mat samples.
+        tinted = rgb.copy()
+        tinted[cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)[..., 1] < 82] = (10, 180, 10)
+        view.observe(tinted)
+        reasons = [view.apply(rgb)[1]["reason"] for _ in range(3)]
+        self.assertEqual(reasons, ["confirming_pair", "confirming_pair", "tracked_pair"])
+
     def test_corrupt_prediction_or_observation_drains_queue(self):
         _, _, rgb = load_request("C06")
         for invalid in (np.zeros((49, 7)), np.full((50, 7), np.inf)):

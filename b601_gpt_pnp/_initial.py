@@ -73,15 +73,15 @@ class LiveTarget:
                     frame=self.frame, locked=locked, raw_since=self.raw_since,
                     target=self.color, left_color=self.left_color, changed_px=changed)
 
-    def apply(self, rgb):
-        """Accept one raw RGB uint8 frame. A failed first frame invalidates the trial."""
+    def apply(self, rgb, *, render=True):
+        """Track one raw frame. Skip the output copy and edits on observation-only ticks."""
         if self._failed:
             raise ValueError("Invalidated trial. Restart with a verified raw start frame.")
         if not isinstance(rgb, np.ndarray) or rgb.shape != (480, 640, 3) or rgb.dtype != np.uint8:
             self._failed = True
             raise ValueError("Expected a 480x640x3 RGB uint8 front frame")
         self.frame += 1
-        out = rgb.copy()
+        out = rgb.copy() if render else None
         if self.raw_since is not None:
             return out, self._metadata(0)
 
@@ -105,8 +105,9 @@ class LiveTarget:
             self.reason = reason
             return out, self._metadata(0)
 
-        patch = rgb[_Y:_B, _X:_R]
-        out[_Y:_B, _X:_R] = _edit(patch, hsv, masks, info, "front", self.color, True)
+        if render:
+            patch = rgb[_Y:_B, _X:_R]
+            out[_Y:_B, _X:_R] = _edit(patch, hsv, masks, info, "front", self.color, True)
         if self._reference is None:
             centers = {c: info["blocks"][c]["center"] for c in _COLORS}
             self._reference = masks, centers, gray
